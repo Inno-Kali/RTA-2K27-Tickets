@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Road to APPOLIMANIA 2K27 - Ticket QR Scanner & Verifier</title>
+  <!-- Favicon using the uploaded event logo -->
+  <link rel="icon" type="image/png" href="images/ROAD_TO_APPOLIMANIA_2K27(Logo).png" />
+  <!-- Inter font for crisp, modern readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- html5-qrcode library via CDN -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" type="text/javascript"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-logo-wrap">
+          <img
+            src="images/ROAD_TO_APPOLIMANIA_2K27(Logo).png"
+            alt="Road to APPOLIMANIA 2K27 Logo"
+            class="brand-logo"
+
+          />
+        </div>
+        <div>
+          <h1>Road to <span>APPOLIMANIA 2K27</span></h1>
+          <p>Live QR code verification &amp; door check-in dashboard</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div id="dbIndicator" class="db-indicator default" title="Currently loaded ticket database">
+          <span class="dot"></span>
+          <span id="dbIndicatorText">Default List (30 serials)</span>
+        </div>
+        <button id="muteToggleBtn" class="btn btn-secondary btn-sm" type="button" aria-pressed="false">
+          <span id="muteIcon">ON</span>
+          <span id="muteLabel">Sound On</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Visual Verification Status Banner -->
+    <div id="statusBanner" role="status" aria-live="polite">
+      <div class="banner-icon" id="bannerIcon">OK</div>
+      <div class="banner-body">
+        <div class="banner-title" id="bannerTitle">VALID TICKET - CHECKED IN</div>
+        <div class="banner-meta" id="bannerMeta"></div>
+      </div>
+      <button class="banner-close" id="bannerClose" type="button" aria-label="Dismiss banner">&times;</button>
+    </div>
+
+    <!-- Main Scanner & Stats Grid -->
+    <div class="main-grid">
+      <!-- Left: QR Scanner -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Live QR Code Scanner</h2>
+          <label class="btn btn-secondary btn-sm scan-image-label" for="qrImageInput">
+            Scan Image
+          </label>
+          <input id="qrImageInput" type="file" accept="image/*" hidden />
+        </div>
+
+        <div id="reader">
+          <div class="scanner-placeholder" id="scannerPlaceholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+              <rect x="7" y="7" width="4" height="4" rx="1" />
+              <rect x="13" y="7" width="4" height="4" rx="1" />
+              <rect x="7" y="13" width="4" height="4" rx="1" />
+              <path d="M13 13h4v4h-4z" />
+            </svg>
+            <div>Camera is stopped. Click <strong>Start Scanner</strong> or scan a QR image.</div>
+          </div>
+        </div>
+
+        <div class="scanner-controls">
+          <select id="cameraSelect" class="camera-select" aria-label="Select camera">
+            <option value="">Default (Rear Camera preferred)</option>
+          </select>
+          <button id="startScanBtn" class="btn btn-primary" type="button">Start Scanner</button>
+          <button id="stopScanBtn" class="btn btn-secondary" type="button" disabled>Stop</button>
+        </div>
+
+        <form id="manualForm" class="manual-form">
+          <input
+            id="manualInput"
+            class="input-text"
+            type="text"
+            placeholder="Manual entry: RTA-2K27-001, UUID, or QR payload..."
+            autocomplete="off"
+          />
+          <button class="btn btn-secondary" type="submit">Verify</button>
+        </form>
+      </section>
+
+      <!-- Right: Stats, CSV Upload & Recent Scans -->
+      <div class="right-column">
+        <section class="card">
+          <div class="card-header summary-header">
+            <h2 class="card-title">Check-in Summary</h2>
+            <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">Export Report</button>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">Total Tickets</div>
+              <div class="stat-value" id="statTotal">30</div>
+            </div>
+            <div class="stat-box checked">
+              <div class="stat-label">Checked In</div>
+              <div class="stat-value" id="statChecked">0</div>
+            </div>
+            <div class="stat-box remaining">
+              <div class="stat-label">Remaining</div>
+              <div class="stat-value" id="statRemaining">30</div>
+            </div>
+            <div class="stat-box invalid">
+              <div class="stat-label">Invalid Scans</div>
+              <div class="stat-value" id="statInvalid">0</div>
+            </div>
+          </div>
+
+          <div class="dropzone" id="csvDropzone" tabindex="0" role="button" aria-label="Upload Tickets CSV">
+            <input id="csvFileInput" type="file" accept=".csv,text/csv" hidden />
+            <strong>Upload Tickets CSV</strong>
+            <p>Drop <code>RTA-2K27_tickets.csv</code> here or click to browse<br />(columns: Serial Number, Unique ID)</p>
+          </div>
+        </section>
+
+        <section class="card recent-card">
+          <div class="card-header recent-header">
+            <h2 class="card-title">Recent Scans</h2>
+            <button id="resetBtn" class="btn btn-danger btn-sm" type="button">Reset Check-ins</button>
+          </div>
+          <div id="recentList" class="recent-list">
+            <div class="empty-state">No scans recorded yet.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Ticket Database Table -->
+    <section class="card">
+      <div class="table-toolbar">
+        <div class="table-toolbar-left">
+          <h2 class="card-title">Ticket Database</h2>
+          <div class="filter-group" role="tablist" aria-label="Filter tickets">
+            <button class="filter-btn active" data-filter="all" type="button">All</button>
+            <button class="filter-btn" data-filter="pending" type="button">Pending</button>
+            <button class="filter-btn" data-filter="checked" type="button">Checked In</button>
+          </div>
+        </div>
+        <input
+          id="searchInput"
+          class="input-text search-input"
+          type="search"
+          placeholder="Search serial or UUID..."
+        />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Serial Number</th>
+              <th>Unique ID (UUID)</th>
+              <th>Status</th>
+              <th>Check-in Time</th>
+            </tr>
+          </thead>
+          <tbody id="ticketTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirmation Modal for Reset -->
+  <div id="resetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-box">
+      <h3 id="resetModalTitle">Reset All Check-ins?</h3>
+      <p>This will clear all check-in timestamps, scan history, and invalid scan counts. Your loaded ticket database will remain intact.</p>
+      <div class="modal-actions">
+        <button id="cancelResetBtn" class="btn btn-secondary btn-sm" type="button">Cancel</button>
+        <button id="confirmResetBtn" class="btn btn-danger btn-sm" type="button">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
